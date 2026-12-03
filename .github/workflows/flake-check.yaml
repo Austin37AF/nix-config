@@ -37,6 +37,8 @@ jobs:
               - 'hosts/k8s/**'
             gaming-pc:
               - 'hosts/gaming-pc/**'
+            razer-blade:
+              - 'hosts/razer-blade/**'
             wsl:
               - 'hosts/wsl/**'
             austin-m5-pro:
@@ -53,6 +55,7 @@ jobs:
             {"name": "root", "dir": ".", "private": false},
             {"name": "k8s", "dir": "./hosts/k8s", "private": false},
             {"name": "gaming-pc", "dir": "./hosts/gaming-pc", "private": true},
+            {"name": "razer-blade", "dir": "./hosts/razer-blade", "private": true},
             {"name": "wsl", "dir": "./hosts/wsl", "private": true},
             {"name": "austin-m5-pro", "dir": "./hosts/austin-m5-pro", "private": true,
              "eval": "darwinConfigurations.austin-m5-pro.system.drvPath darwinConfigurations.austin-m5-pro-home.system.drvPath"}

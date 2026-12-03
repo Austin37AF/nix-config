@@ -1,7 +1,7 @@
 # Bump every addon in curseforge.json to its newest stable WoW Forever file.
 # To add an addon, add `"<name>": { "projectId": <id> }` (Project ID is on its CurseForge page),
 # run this, then commit and rebuild.
-pins="${1:-$HOME/homelab/nix/hosts/gaming-pc/wow-forever/curseforge.json}"
+pins="${1:-$HOME/homelab/nix/shared/games/wow-forever/curseforge.json}"
 gameVersion="${WOW_GAME_VERSION:-1.60.}" # CurseForge's game version for WoW Forever
 api=https://www.curseforge.com/api/v1/mods
 

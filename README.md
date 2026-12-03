@@ -1,7 +1,7 @@
 # Nix Configuration
 
 Declarative configuration for macOS (nix-darwin, nix-homebrew, Home Manager),
-NixOS hosts (gaming PC, NixOS-WSL), and a k3s cluster on Mac minis.
+NixOS hosts (gaming PC, Razer Blade laptop, NixOS-WSL), and a k3s cluster on Mac minis.
 
 ## Structure
 
@@ -26,9 +26,11 @@ and a machine only gets one if it lists it in its imports (or in its `flake.nix`
 │   ├── gaming-pc/               # NixOS gaming PC (Plasma 6, NVIDIA 580 legacy, Steam)
 │   │   ├── flake.nix            # own flake.lock
 │   │   ├── default.nix, home.nix, hardware-configuration.nix
-│   │   ├── wow-forever/         # WoW Forever via battlenet-umu + pinned CurseForge addons
-│   │   ├── jagex-launcher/      # official Jagex Launcher (OSRS, RuneLite) via umu + Proton-GE
 │   │   └── install-hook.sh      # install-host hook: formats the games disk once
+│   ├── razer-blade/             # Razer Blade 15 Advanced laptop (PRIME offload, razer-laptop-control, blade-cool)
+│   │   ├── flake.nix            # own flake.lock
+│   │   ├── default.nix, home.nix, hardware-configuration.nix
+│   │   └── cooling.nix          # blade-cool: cooler power/fan/clock profile while a game runs
 │   ├── wsl/                     # NixOS-WSL on the Windows PC (own flake.lock)
 │   └── k8s/                     # k3s cluster nodes, deploy-rs, sops secrets (own flake.lock)
 ├── shared/                      # Opt-in modules, imported by hosts that want them
@@ -36,6 +38,9 @@ and a machine only gets one if it lists it in its imports (or in its `flake.nix`
 │   ├── packages.nix             # Package lists: cli, dev, fonts
 │   ├── env.nix                  # Env vars, aliases, powerline config
 │   ├── zsh.nix                  # zsh + direnv hook (NixOS)
+│   ├── games/               # Home Manager game modules (gaming-pc, razer-blade)
+│   │   ├── wow-forever/         # WoW Forever via battlenet-umu + pinned CurseForge addons
+│   │   └── jagex-launcher/      # official Jagex Launcher (OSRS, RuneLite) via umu + Proton-GE
 │   ├── devin/                   # Devin CLI: AGENTS.md, mcp_config.json, config.json merge, permissions
 │   ├── disko-single-disk.nix    # GPT + ESP + ext4 root disk layout
 │   ├── ssh-keys.nix             # Admin SSH public keys
@@ -184,15 +189,40 @@ nix run .#deploy                    # deploy all nodes (or: heimdall cluster upd
 nix run .#deploy -- .#k8s-server-1  # one node
 ```
 
-`heimdall` (cluster ops + `heimdall ai`) is installed on the Mac, gaming-pc and WSL from each
+`heimdall` (cluster ops + `heimdall ai`) is installed on the Mac, gaming-pc, razer-blade and WSL from each
 host's heimdall flake input. `heimdall cluster update` deploys from `~/homelab/nix/hosts/k8s`.
+
+## Razer Blade (NixOS laptop)
+
+`razer-blade` (`hosts/razer-blade`): Razer Blade 15 Advanced (Mid 2021, USB `1532:0276`),
+i7-11800H, RTX 3080 Laptop, 32GB, 1TB NVMe (`/dev/nvme0n1`, disko, wiped on install). Same
+desktop and games as gaming-pc (KDE Plasma 6, Steam, WoW Forever, Jagex Launcher); `/games` is
+a plain folder on the NVMe so the game paths match.
+
+- **GPU:** Optimus without a MUX. The desktop runs on the Intel iGPU; games render on the RTX
+  3080 through PRIME offload (DXVK/VKD3D pick it on their own, otherwise `nvidia-offload <cmd>`),
+  and the NVIDIA GPU powers off when idle. Check the bus IDs in `default.nix` with `lspci -d ::03xx`.
+- **Fans and power modes:** Synapse isn't needed: the embedded controller runs its own fan curve,
+  and [razer-laptop-control](https://github.com/JosuGZ/razer-laptop-control) speaks Synapse's USB
+  protocol (`razer-cli`, the **Razer Settings** app, user service `razerdaemon`).
+- **blade-cool** (`cooling.nix`): while WoW, RuneLite or anything started with `gamemoderun`
+  runs, it switches to Balanced with fans fixed at 5000 RPM (on AC), caps the CPU at 80% of max
+  turbo and locks the GPU at 1500 MHz, and undoes all of it when the game exits. 11th-gen Intel
+  can't be undervolted, so it caps clocks instead. Tune it with `blade.cooling.*`; `blade-cool
+  on|off|status` by hand, `systemctl --user stop blade-cool-auto` to pause it.
+- **Heat:** cap WoW's frame rate in-game (System > Advanced > Max Foreground FPS, e.g. 60): an
+  uncapped GPU is the biggest heat source. A years-old Blade also benefits from new thermal paste.
+
+Install like gaming-pc: boot the installer ISO and run `install-host razer-blade`, regenerate
+`hardware-configuration.nix` when asked and commit it, then create `~/.ssh/razer-blade` and do
+the first switch as in step 3 below (with `hosts/razer-blade#razer-blade`).
 
 ## Gaming PC (NixOS)
 
 `gaming-pc` (`hosts/gaming-pc`): MSI board, Ryzen 7 2700X (AIO cooler), 32GB,
 GTX 1060 6GB, KDE Plasma 6, Steam (Proton-GE), Lutris, WoW Forever (Battle.net via
-battlenet-umu, `hosts/gaming-pc/wow-forever`), OSRS/RuneLite (official Jagex Launcher,
-`hosts/gaming-pc/jagex-launcher`), Discord, Chrome, Bambu Studio. The OS
+battlenet-umu, `shared/games/wow-forever`), OSRS/RuneLite (official Jagex Launcher,
+`shared/games/jagex-launcher`), Discord, Chrome, Bambu Studio. The OS
 lives on the 240GB SATA SSD (`/dev/sda`, disko, wiped on install); the 1TB NVMe is mounted
 at `/games` by label and is **not** in disko, so reinstalling keeps it.
 
@@ -229,7 +259,7 @@ Battle.net's `S:` drive (`/games`), keeping it off the OS SSD. On a fresh instal
 `S:\World of Warcraft` as the install location in Battle.net; `installDir` in `home.nix` points
 the `wowf` launcher and the addons at `/games/World of Warcraft/_forever_`.
 WoW Forever addons are CurseForge files pinned by ID and hash in
-`hosts/gaming-pc/wow-forever/curseforge.json` and copied into the game's AddOns folder on every
+`shared/games/wow-forever/curseforge.json` and copied into the game's AddOns folder on every
 rebuild (no API key or instawow). WoW only scans addons at startup, so restart it after a rebuild. `wow-addons-update` bumps them to the newest WoW Forever
 release; commit the change and rebuild. To add an addon, add `"<name>": { "projectId": <id> }`
 (the Project ID is on its CurseForge page) and run `wow-addons-update`.

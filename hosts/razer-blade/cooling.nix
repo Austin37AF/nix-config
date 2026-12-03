@@ -31,18 +31,23 @@ let
     runtimeInputs = [ pkgs.systemd pkgs.coreutils ];
     text = ''
       razer() { ${razerCli} "$@" || echo "razer-cli $* failed (is razerdaemon running?)" >&2; }
+      # Set while the profile is on, so a login after a crash knows to undo it
+      marker="''${XDG_STATE_HOME:-$HOME/.local/state}/blade-cool-on"
       case "''${1:-status}" in
         on)
           razer write power ac ${toString cfg.powerMode}
           razer write fan ac ${toString cfg.fanRpm}
           systemctl start blade-cool.service
+          mkdir -p "$(dirname "$marker")" && touch "$marker"
           ;;
         off)
           razer write power ac 0
           razer write fan ac 0
           systemctl stop blade-cool.service
+          rm -f "$marker"
           ;;
         status)
+          if [ -e "$marker" ]; then echo "profile: on"; else echo "profile: off"; fi
           echo "caps (blade-cool.service): $(systemctl is-active blade-cool.service || true)"
           echo "cpu max_perf_pct: $(cat ${maxPerfPct})"
           razer read power ac
@@ -63,7 +68,8 @@ let
       games=${lib.escapeShellArg (lib.concatMapStringsSep "|" lib.escapeRegex cfg.games)}
       active=0
       trap '[ "$active" = 1 ] && blade-cool off; exit 0' TERM INT
-      blade-cool off >/dev/null # fresh login: don't keep a profile left over from a crash
+      # Undo a profile left on by a crash; otherwise keep the user's own Razer settings
+      if [ -e "''${XDG_STATE_HOME:-$HOME/.local/state}/blade-cool-on" ]; then blade-cool off >/dev/null; fi
       while true; do
         if pgrep -x "$games" >/dev/null || gamemoded --status 2>/dev/null | grep -q 'is active'; then
           if [ "$active" = 0 ]; then echo "game running: blade-cool on"; blade-cool on || true; active=1; fi

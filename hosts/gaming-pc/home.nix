@@ -28,7 +28,7 @@ in
     bambu-studio # the Zink wrapper above (let bindings shadow `with pkgs`)
   ];
 
-  # Battle.net + WoW Forever launchers and declarative addons (./wow-forever)
+  # Battle.net + WoW Forever launchers and declarative addons (shared/games/wow-forever)
   programs.wow-forever = {
     enable = true;
     prefix = "/games/battlenet-umu/prefix"; # games NVMe, not the OS SSD
@@ -36,10 +36,10 @@ in
     installDir = "/games/World of Warcraft/_forever_";
     # Pinned CurseForge files (Forever Guide, Details! damage meter). Bump them with
     # `wow-addons-update`, then commit and rebuild; add one by its CurseForge Project ID there.
-    curseforgeAddons = lib.importJSON ./wow-forever/curseforge.json;
+    curseforgeAddons = lib.importJSON ../../shared/games/wow-forever/curseforge.json;
   };
 
-  # Official Jagex Launcher (OSRS/RuneLite) via umu + Proton-GE (./jagex-launcher)
+  # Official Jagex Launcher (OSRS/RuneLite) via umu + Proton-GE (shared/games/jagex-launcher)
   programs.jagex-launcher = {
     enable = true;
     prefix = "/games/jagex-umu/prefix"; # games NVMe, not the OS SSD

@@ -14,7 +14,7 @@
     heimdall.url = "git+ssh://git@github.com/Austin37AF/heimdall";
     heimdall.inputs.nixpkgs.follows = "nixpkgs";
 
-    # Battle.net via umu-launcher, wrapped by ./wow-forever
+    # Battle.net via umu-launcher, wrapped by ../../shared/games/wow-forever
     battlenet-umu.url = "github:jacobjdowning/battlenet-umu";
     battlenet-umu.inputs.nixpkgs.follows = "nixpkgs";
   };
@@ -39,8 +39,8 @@
               ../../shared/home.nix
               ./home.nix
               battlenet-umu.homeModules.default
-              ./wow-forever
-              ./jagex-launcher
+              ../../shared/games/wow-forever
+              ../../shared/games/jagex-launcher
             ];
           };
         }
